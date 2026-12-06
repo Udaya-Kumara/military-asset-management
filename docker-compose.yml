@@ -1,0 +1,22 @@
+# docker compose up -d --build   (needs a .env next to this file with JWT_SECRET_KEY, APP_URL, SMTP_* ...)
+services:
+  app:
+    build: ./backend
+    env_file: .env
+    environment:
+      BEHIND_PROXY: "1"
+      FORCE_HTTPS: "1"
+    volumes:
+      - app-data:/app/instance      # SQLite file; remove if you use MySQL via DATABASE_URL
+    restart: unless-stopped
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on: [app]
+    restart: unless-stopped
+volumes:
+  app-data:

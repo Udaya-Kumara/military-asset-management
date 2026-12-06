@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Military Asset Management</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z' fill='%231f5a4c'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f2f5f4;--surface:#fff;--ink:#14201c;--muted:#62716b;--line:#e0e6e3;--brand:#1f5a4c;--brand-d:#174438;--tint:#e6f0ed;--pos:#1d7a5a;--neg:#b4452f;--warn:#b7791f;--shadow:0 1px 2px rgba(20,32,28,.06),0 4px 14px rgba(20,32,28,.05)}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1513;--surface:#16211e;--ink:#e7eeeb;--muted:#92a39c;--line:#26352f;--brand:#4fae93;--brand-d:#6cc3a9;--tint:#1b2c27;--pos:#52c29b;--neg:#e5826c;--warn:#e0a84a;--shadow:none}.side{background:#0a100e!important}.btn{color:#08130f!important}.btn.ghost{color:var(--ink)!important}}
+*{box-sizing:border-box}[hidden]{display:none!important}.hidden{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 Bahnschrift,"Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,h3{margin:0}
+/* buttons + fields */
+.btn{display:inline-flex;align-items:center;gap:8px;background:var(--brand);color:#fff;border:1px solid transparent;padding:9px 16px;border-radius:8px;font-weight:600;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--brand-d)}.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}.btn.ghost:hover{background:var(--tint)}
+.btn.sm{padding:5px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:default}
+label{display:block;font-weight:600;font-size:13px;margin:14px 0 5px}
+input,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+input:focus,select:focus{border-color:var(--brand)}
+.err{color:var(--neg);min-height:1.4em;font-size:13.5px;margin-top:10px}
+/* login */
+#login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:linear-gradient(155deg,#12382f,#1f5a4c 60%,#2a7260);color:#eaf4f0;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px;font-weight:700;font-size:18px}.logo svg{width:34px;height:34px}
+.hero h2{font-size:36px;line-height:1.15;letter-spacing:-.02em;max-width:440px;margin-bottom:18px}
+.hero ul{list-style:none;padding:0;margin:0;display:grid;gap:12px;color:#c5ddd5}.hero li{display:flex;gap:10px;align-items:center}
+.hero li svg{color:#8fd6bd}.hero small{color:#9bbcb1}
+.formside{display:grid;place-items:center;padding:32px}
+.formside form{width:min(380px,100%)}.formside h1{font-size:26px;letter-spacing:-.01em}
+.formside p{color:var(--muted);margin:6px 0 10px}.formside .btn{width:100%;justify-content:center;margin-top:18px}
+.formside .btn.ghost{margin-top:10px}
+/* shell */
+#app{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+.side{background:#12201b;color:#cfdcd6;padding:18px 14px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.side .logo{color:#fff;padding:4px 8px 18px;font-size:16px}.side .logo svg{width:28px;height:28px}
+.grp{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#7f958c;padding:16px 10px 6px}
+.side button.nav{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;padding:9px 10px;border-radius:8px;color:#cfdcd6;cursor:pointer}
+.side button.nav:hover{background:#1c2f28}.side button.nav[aria-current=true]{background:#2c6b5a;color:#fff}
+.me{margin-top:auto;border-top:1px solid #243730;padding-top:14px}
+.who{display:flex;gap:10px;align-items:center;padding:0 8px 10px}
+.av{width:36px;height:36px;border-radius:50%;background:#2c6b5a;color:#fff;display:grid;place-items:center;font-weight:700;text-transform:uppercase}
+.who b{display:block;color:#fff;line-height:1.2}.who span{font-size:12.5px;color:#8fa59b}
+main{padding:30px 36px 48px;min-width:0;max-width:1180px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.head h1{font-size:26px;letter-spacing:-.02em}.head p{margin:3px 0 0;color:var(--muted)}.actions-row{display:flex;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.card h3{font-size:15px;padding:16px 20px 0}.pad{padding:18px 20px}
+/* toolbar + tables */
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.search{position:relative;width:min(300px,100%)}.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{padding-left:36px}.count{color:var(--muted);font-size:13.5px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--bg)}
+tbody tr:hover{background:var(--tint)}tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.voided td:not(:last-child){color:var(--muted);text-decoration:line-through}.why{color:var(--muted);font-size:12.5px;margin-left:6px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--bg);color:var(--muted)}
+.badge.ok{background:rgba(29,122,90,.12);color:var(--pos)}.badge.warn{background:rgba(183,121,31,.15);color:var(--warn)}.badge.brand{background:var(--tint);color:var(--brand)}
+.empty{padding:44px 20px;text-align:center;color:var(--muted)}.empty svg{width:34px;height:34px;opacity:.5;margin-bottom:8px}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:13.5px}
+/* dashboard */
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:14px 16px;margin-bottom:18px}.filters>div{flex:1;min-width:140px}.filters label{margin-top:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.kpi{padding:18px 20px}.kpi .l{color:var(--muted);font-size:13px;font-weight:600}.kpi strong{display:block;font-size:30px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi .s{font-size:13px;color:var(--muted)}.kpi.main{background:var(--brand);color:#fff;border-color:transparent}.kpi.main .l,.kpi.main .s{color:#cfe6de}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.link{background:none;border:0;color:var(--brand);cursor:pointer;padding:0;font-weight:600}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:18px;margin-bottom:18px;align-items:start}
+.chart{width:100%;height:auto;display:block;padding:8px 12px 14px}.bar.in{fill:var(--pos)}.bar.out{fill:var(--neg)}
+.chart .val{fill:var(--ink);font-size:13px;font-weight:600}.chart .lab{fill:var(--muted);font-size:12px}.chart .axis{stroke:var(--line)}
+.type{margin:14px 20px}.type .t{display:flex;justify-content:space-between;font-size:14px}.track{height:8px;background:var(--bg);border-radius:6px;margin-top:5px}.fill{height:100%;background:var(--brand);border-radius:6px}
+.ledger td{padding:11px 20px}.ledger td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.ledger tr:hover{background:none}
+.ledger .in td:last-child{color:var(--pos)}.ledger .out td:last-child{color:var(--neg)}.ledger tr.total td{border-top:2px solid var(--ink);font-weight:700;font-size:16px}
+body{background:linear-gradient(180deg,var(--tint) 0,var(--bg) 280px) no-repeat,var(--bg)}
+.head .ttl{display:flex;gap:14px;align-items:center}.tile{width:46px;height:46px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none}.tile svg{width:23px;height:23px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}.stats:empty{display:none}
+.stat{padding:14px 18px;display:flex;gap:14px;align-items:center}.stat .ico{width:42px;height:42px;border-radius:10px;background:var(--tint);color:var(--brand);display:grid;place-items:center;flex:none}
+.stat b{display:block;font-size:23px;line-height:1.1;font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:12.5px}
+.toolbar{flex-wrap:wrap}.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sel{width:auto;min-width:140px;padding:7px 10px}
+.cellmain{display:flex;align-items:center;gap:11px}.cellmain .mini{width:34px;height:34px;border-radius:9px;background:var(--tint);color:var(--brand);display:grid;place-items:center;flex:none;font-weight:700}
+.cellmain small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
+.q-pos{color:var(--pos);font-weight:600}.q-neg{color:var(--neg);font-weight:600}.arrow{color:var(--muted);margin:0 7px}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:16px}
+.bcard{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;gap:14px;align-items:center;background:var(--surface)}.bcard:hover{background:var(--tint)}
+.badge.neg{background:rgba(180,69,47,.12);color:var(--neg)}.badge.info{background:var(--tint);color:var(--brand)}
+tbody td:first-child{font-weight:500}
+/* dialog + toast */
+dialog{border:0;border-radius:14px;background:var(--surface);color:var(--ink);padding:26px;width:min(430px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,16,.55)}dialog h3{font-size:18px}.sub{color:var(--muted);margin:4px 0 0}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+#toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;max-width:360px;box-shadow:var(--shadow);z-index:9}#toast.bad{background:var(--neg);color:#fff}
+@media(max-width:900px){#login{grid-template-columns:1fr}.hero{display:none}.kpis{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}
+ #app{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;gap:4px;padding:10px}.side .logo,.grp,.who{display:none}.side button.nav{width:auto}.me{margin:0;border:0;padding:0;display:flex}main{padding:20px 16px}}
+@media(prefers-reduced-motion:no-preference){#toast{animation:in .2s}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style>
+</head>
+<body>
+<section id="login">
+  <div class="hero">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="#8fd6bd"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/></svg>Asset Management</div>
+    <div>
+      <h2>Every asset, every base, accounted for.</h2>
+      <ul>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Live opening and closing balances</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Purchases, transfers, assignments and expenditures</li>
+        <li><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg>Role-based access and a full audit trail</li>
+      </ul>
+    </div>
+    <small>Authorised personnel only. All activity is logged.</small>
+  </div>
+  <div class="formside">
+    <form id="loginForm">
+      <h1>Welcome back</h1><p>Sign in to see stock and movements for your base.</p>
+      <label for="u">Username</label><input id="u" autocomplete="username" required>
+      <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
+      <button class="btn">Sign in</button>
+      <button type="button" class="btn ghost" id="forgot">Forgot password?</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="hidden"><nav class="side" id="nav" aria-label="Main"></nav><main id="main"></main></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ADMIN="Admin", CMD="Base Commander", LOG="Logistics Officer", ROLES=[ADMIN,CMD,LOG];
+let token = localStorage.getItem("token"), me = JSON.parse(localStorage.getItem("me") || "null");
+const P = {
+  dashboard:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  assets:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  purchases:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11L21 7H6"/>',
+  transfers:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+  assignments:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 11l2 2 4-4"/>',
+  expenditures:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  bases:'<path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M17 4.5a3.5 3.5 0 010 7M21.5 20c0-2.5-1.5-4.5-4-5.5"/>',
+  logs:'<path d="M8 4h8a2 2 0 012 2v14H6V6a2 2 0 012-2zM9 9h6M9 13h6M9 17h4"/>',
+  key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', inbox:'<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>'
+};
+const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+const n = v => Number(v).toLocaleString();
+const fmtDate = v => v ? String(v).slice(0, 10) : "";
+const badge = (t, c = "") => `<span class="badge ${c}">${esc(t)}</span>`;
+
+async function api(path, opts = {}) {
+  const res = await fetch("/api" + path, {
+    method: opts.method || "GET",
+    headers: {"Content-Type": "application/json", ...(token ? {Authorization: "Bearer " + token} : {})},
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const data = await res.json().catch(() => ({}));
+  api.last = {total: res.headers.get("X-Total-Count")};
+  if (res.status === 401 && token) logout();
+  if (!res.ok) throw new Error(data.message || "Request failed (" + res.status + ")");
+  return data;
+}
+let toastTimer, pageNo = 1;
+function toast(msg, bad) {
+  const t = $("#toast"); t.textContent = msg; t.className = bad ? "bad" : "";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 4000);
+}
+
+const fmtDay = v => v ? new Date(String(v).slice(0, 10) + "T00:00").toLocaleDateString(undefined, {day:"2-digit", month:"short", year:"numeric"}) : "";
+const sumQ = rs => rs.reduce((a, r) => a + r.quantity, 0), act = rs => rs.filter(r => !r.voided);
+const mini = (icon, main, sub) => `<div class="cellmain"><span class="mini">${icon}</span><div>${main}${sub ? `<small>${sub}</small>` : ""}</div></div>`;
+const assetCell = r => mini(ic("assets"), esc(r.asset_name), esc(r.equipment_type || ""));
+const qtyPos = r => `<span class="q-pos">+${n(r.quantity)}</span>`, qtyNeg = r => `<span class="q-neg">−${n(r.quantity)}</span>`;
+const route = r => `${esc(r.from_base_name)}<span class="arrow">→</span>${esc(r.to_base_name)}`;
+const userCell = r => mini(esc(r.username[0].toUpperCase()), esc(r.username), esc(r.email || "No email"));
+const TONE = {Voided:"neg", Created:"ok", Purchased:"info", Transferred:"info", Assigned:"info", Expended:"warn"};
+const actionCell = r => { const [verb, ...rest] = r.action.split(" "); return badge(verb, TONE[verb] || "") + " " + esc(rest.join(" ")); };
+const txStats = (icon, label, unit) => (rows, t) => [[icon, label, t], ["assets", unit, sumQ(act(rows)), 1], ["logs", "Voided", rows.filter(r => r.voided).length, 1]];
+const SECTIONS = {
+  assets: {title:"Assets", sub:"Current stock at each base.", url:"/assets",
+    stats:(rows, t) => [["assets","Asset lines",t], ["dashboard","Total units",sumQ(rows),1], ["expenditures","Low stock (under 10)",rows.filter(r => r.quantity < 10).length,1]],
+    cols:[["name","Asset",0,null,r => mini(ic("assets"), esc(r.name), "#" + r.id)],["equipment_type","Type",0,null,r => badge(r.equipment_type,"info")],["base_name","Base"],["quantity","In stock",1],["status","Status"]],
+    create:{label:"Add asset", roles:[ADMIN], fields:[["name","Name","text"],["equipment_type","Equipment type","text"],["quantity","Opening quantity","number",0],["base_id","Base","select:bases"]]}},
+  purchases: {title:"Purchases", sub:"Stock bought and added to a base.", url:"/purchases", void:true, stats:txStats("purchases","Purchases","Units purchased"),
+    cols:[["purchase_date","Date",0,fmtDay],["asset_name","Asset",0,null,assetCell],["base_name","Base"],["quantity","Quantity",1,null,qtyPos]],
+    create:{label:"Record purchase", roles:[ADMIN,LOG], fields:[["asset_id","Asset","select:assets"],["quantity","Quantity","number",1],["purchase_date","Purchase date","date"]]}},
+  transfers: {title:"Transfers", sub:"Stock moved between bases.", url:"/transfers", void:true, stats:txStats("transfers","Transfers","Units moved"),
+    cols:[["transfer_date","Date",0,fmtDay],["asset_name","Asset",0,null,assetCell],["from_base_name","Route",0,null,route],["quantity","Quantity",1]],
+    create:{label:"New transfer", roles:[ADMIN,LOG], fields:[["asset_id","Asset","select:assets"],["to_base_id","Destination base","select:bases"],["quantity","Quantity","number",1]]}},
+  assignments: {title:"Assignments", sub:"Assets issued to personnel.", url:"/assignments", void:true, stats:txStats("assignments","Assignments","Units assigned"),
+    cols:[["assignment_date","Date",0,fmtDay],["asset_name","Asset",0,null,assetCell],["assignee","Assigned to",0,null,r => mini(esc((r.assignee || "?")[0].toUpperCase()), esc(r.assignee))],["quantity","Quantity",1,null,qtyNeg]],
+    create:{label:"Assign asset", roles:[ADMIN,CMD], fields:[["asset_id","Asset","select:assets"],["user_id","Assign to","select:assignees"],["quantity","Quantity","number",1]]}},
+  expenditures: {title:"Expenditures", sub:"Stock used up or written off.", url:"/expenditures", void:true, stats:txStats("expenditures","Expenditures","Units expended"),
+    cols:[["expenditure_date","Date",0,fmtDay],["asset_name","Asset",0,null,assetCell],["base_name","Base"],["quantity","Quantity",1,null,qtyNeg],["reason","Reason"]],
+    create:{label:"Record expenditure", roles:[ADMIN,CMD], fields:[["asset_id","Asset","select:assets"],["quantity","Quantity","number",1],["reason","Reason","text"]]}},
+  bases: {title:"Bases", sub:"Locations that hold stock.", url:"/bases", roles:[ADMIN], view:"cards", stats:(rows, t) => [["bases","Bases",t]],
+    create:{label:"Add base", roles:[ADMIN], fields:[["name","Name","text"],["location","Location","text"]]}},
+  users: {title:"Users", sub:"Accounts and their roles.", url:"/users", roles:[ADMIN],
+    stats:(rows, t) => [["users","Users",t], ["key","Admins",rows.filter(r => r.role === ADMIN).length,1], ["assignments","Base staff",rows.filter(r => r.role !== ADMIN).length,1]],
+    cols:[["username","User",0,null,userCell],["role","Role"],["base_name","Base",0,null,r => esc(r.base_name || "All bases")]],
+    create:{label:"Add user", roles:[ADMIN], fields:[["username","Username","text"],["password","Password (8+ characters)","password"],["email","Email (optional, for password reset)","text"],["role","Role","select:roles"],["base_id","Base (not needed for Admin)","select:bases"]]}},
+  logs: {title:"Audit log", sub:"The latest 300 actions taken in the system.", url:"/logs", roles:[ADMIN],
+    stats:rows => [["logs","Actions shown",rows.length], ["users","Users",new Set(rows.map(r => r.username)).size], ["expenditures","Voids",rows.filter(r => /^Voided/.test(r.action)).length]],
+    cols:[["created_at","When",0,v => String(v).replace("T"," ")],["username","User"],["action","Action",0,null,actionCell],["endpoint","Endpoint"]]}
+};
+const GROUPS = [["Overview",["dashboard"]],["Operations",["assets","purchases","transfers","assignments","expenditures"]],["Administration",["bases","users","logs"]]];
+const head = (t, sub, icon = "dashboard") => `<header class="head"><div class="ttl"><span class="tile">${ic(icon)}</span><div><h1>${t}</h1><p>${sub}</p></div></div><div class="actions-row" id="actions"></div></header>`;
+
+/* ---- auth ---- */
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault(); $("#loginErr").textContent = "";
+  try {
+    const d = await api("/login", {method:"POST", body:{username:$("#u").value, password:$("#p").value}});
+    token = d.access_token; me = d.user;
+    localStorage.setItem("token", token); localStorage.setItem("me", JSON.stringify(me)); start();
+  } catch (err) { $("#loginErr").textContent = err.message; }
+});
+function logout() { token = null; me = null; localStorage.clear(); $("#app").classList.add("hidden"); $("#login").classList.remove("hidden"); $("#p").value = ""; }
+
+/* ---- shell ---- */
+let baseList = [];
+async function start() {
+  $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+  baseList = await api("/bases").catch(() => []);
+  const nav = $("#nav");
+  nav.innerHTML = `<div class="logo"><svg viewBox="0 0 24 24" fill="#8fd6bd"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z"/></svg>Asset Management</div>`;
+  for (const [group, keys] of GROUPS) {
+    const ok = keys.filter(k => !(SECTIONS[k] && SECTIONS[k].roles && !SECTIONS[k].roles.includes(me.role)));
+    if (!ok.length) continue;
+    nav.insertAdjacentHTML("beforeend", `<div class="grp">${group}</div>`);
+    for (const k of ok) {
+      const b = document.createElement("button"); b.className = "nav"; b.dataset.key = k;
+      b.innerHTML = ic(k) + `<span>${k === "dashboard" ? "Dashboard" : SECTIONS[k].title}</span>`; b.onclick = () => show(k); nav.appendChild(b);
+    }
+  }
+  nav.insertAdjacentHTML("beforeend", `<div class="me"><div class="who"><div class="av">${esc(me.username[0])}</div><div><b>${esc(me.username)}</b><span>${esc(me.role)}</span></div></div></div>`);
+  for (const [label, icon, fn] of [["Change password","key",changePassword],["Sign out","out",logout]]) {
+    const b = document.createElement("button"); b.className = "nav"; b.innerHTML = ic(icon) + `<span>${label}</span>`; b.onclick = fn; nav.querySelector(".me").appendChild(b);
+  }
+  show("dashboard");
+}
+function show(key) {
+  pageNo = 1;
+  document.querySelectorAll("#nav button[data-key]").forEach(b => b.setAttribute("aria-current", b.dataset.key === key));
+  (key === "dashboard" ? dashboard : section)(key);
+}
+
+/* ---- tables ---- */
+function cell(c, r) {
+  const k = c[0], v = c[3] ? c[3](r[k]) : r[k];
+  if (c[4]) return `<td class="${c[2] ? "num" : ""}">${c[4](r)}</td>`;
+  if (c[2]) return `<td class="num">${n(v)}${k === "quantity" && r.status !== undefined && r.quantity < 10 ? " " + badge("Low", "warn") : ""}</td>`;
+  if (k === "status") return `<td>${badge(v, v === "Available" ? "ok" : "")}</td>`;
+  if (k === "role") return `<td>${badge(v, v === ADMIN ? "brand" : "")}</td>`;
+  return `<td>${esc(v)}</td>`;
+}
+async function section(key) {
+  const s = SECTIONS[key], main = $("#main");
+  main.innerHTML = head(s.title, s.sub, key) + `<div class="stats" id="stats"></div><div class="card"><div class="toolbar"><div class="search">${ic("search")}<input id="q" placeholder="Search this page" aria-label="Search this page"></div><div class="tools" id="tools"><span class="count" id="count"></span></div></div><div class="scroll" id="tbl"><div class="empty">Loading…</div></div></div>`;
+  const canCreate = s.create && s.create.roles.includes(me.role);
+  if (canCreate) { const b = document.createElement("button"); b.className = "btn"; b.innerHTML = ic("plus") + s.create.label; b.onclick = () => openForm(key); $("#actions").appendChild(b); }
+  try {
+    const rows = await api(s.url + "?page=" + pageNo + "&per_page=25");
+    const total = Number(api.last.total) || rows.length, pages = Math.ceil(total / 25) || 1;
+    $("#count").textContent = n(total) + (total === 1 ? " record" : " records");
+    $("#stats").innerHTML = (s.stats ? s.stats(rows, total) : []).map(([i, l, v, pg]) => `<div class="card stat"><span class="ico">${ic(i)}</span><div><b>${n(v)}</b><span>${l}${pg && pages > 1 ? " · this page" : ""}</span></div></div>`).join("");
+    if (!rows.length) { $("#tbl").innerHTML = `<div class="empty">${ic("inbox")}<div>Nothing here yet.${canCreate ? " Use “" + s.create.label + "” to add the first one." : ""}</div></div>`; return; }
+    const canVoid = s.void && me.role === ADMIN;
+    const status = r => !s.void ? "" : `<td>${r.voided ? badge("Voided", "neg") + `<span class="why">${esc(r.void_reason)}</span>` : canVoid ? `<button class="btn ghost sm" data-void="${r.id}">Void</button>` : badge("Active", "ok")}</td>`;
+    $("#tbl").innerHTML = s.view === "cards"
+      ? `<div class="bgrid">${rows.map(b => `<div class="bcard"><span class="tile">${ic("bases")}</span><div><b>${esc(b.name)}</b><div class="count">${esc(b.location)}</div></div></div>`).join("")}</div>`
+      : `<table><thead><tr>${s.cols.map(c => `<th class="${c[2] ? "num" : ""}">${c[1]}</th>`).join("")}${s.void ? "<th>Status</th>" : ""}</tr></thead><tbody>` +
+        rows.map(r => `<tr class="${r.voided ? "voided" : ""}">${s.cols.map(c => cell(c, r)).join("")}${status(r)}</tr>`).join("") + `</tbody></table>`;
+    $("#tbl").querySelectorAll("[data-void]").forEach(b => b.onclick = () => voidEntry(key, b.dataset.void));
+    if (pages > 1) {
+      $("#tbl").insertAdjacentHTML("beforeend", `<div class="pager"><span>Page ${pageNo} of ${pages}</span><span><button class="btn ghost sm" id="prev" ${pageNo <= 1 ? "disabled" : ""}>Previous</button> <button class="btn ghost sm" id="next" ${pageNo >= pages ? "disabled" : ""}>Next</button></span></div>`);
+      $("#prev").onclick = () => { pageNo--; section(key); }; $("#next").onclick = () => { pageNo++; section(key); };
+    }
+    /* filters: search + base + status, all applied to the rows on this page */
+    const bn = r => [r.base_name, r.from_base_name, r.to_base_name].filter(Boolean);
+    const baseSet = [...new Set(rows.flatMap(bn))].sort();
+    let tools = "";
+    if (baseSet.length > 1) tools += `<select class="sel" id="fbase" aria-label="Filter by base"><option value="">All bases</option>${baseSet.map(b => `<option>${esc(b)}</option>`).join("")}</select>`;
+    if (s.void) tools += `<select class="sel" id="fstat" aria-label="Filter by status"><option value="">All status</option><option value="active">Active</option><option value="void">Voided</option></select>`;
+    $("#tools").insertAdjacentHTML("afterbegin", tools);
+    const apply = () => {
+      const q = $("#q").value.toLowerCase(), b = $("#fbase") ? $("#fbase").value : "", st = $("#fstat") ? $("#fstat").value : "";
+      [...$("#tbl").querySelectorAll("tbody tr,.bcard")].forEach((el, i) => {
+        const r = rows[i];
+        el.hidden = !(el.textContent.toLowerCase().includes(q) && (!b || bn(r).includes(b)) && (!st || (st === "void") === !!r.voided));
+      });
+    };
+    $("#q").oninput = apply;
+    ["#fbase", "#fstat"].forEach(id => { if ($(id)) $(id).onchange = apply; });
+  } catch (err) { $("#tbl").innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+
+/* ---- dialogs ---- */
+function askDialog(title, note, fields, submitLabel, onSubmit) {
+  const form = $("#dlgForm");
+  form.innerHTML = `<h3>${title}</h3>${note ? `<p class="sub">${note}</p>` : ""}` + fields.map(([id, label, type]) => `<label for="f_${id}">${label}</label><input id="f_${id}" type="${type}">`).join("") +
+    `<div class="err" id="formErr" role="alert"></div><div class="actions"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn">${submitLabel}</button></div>`;
+  $("#dlg").showModal(); $("#cancel").onclick = () => $("#dlg").close();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    try { await onSubmit(Object.fromEntries(fields.map(([id]) => [id, $("#f_" + id).value]))); $("#dlg").close(); }
+    catch (err) { $("#formErr").textContent = err.message; }
+  };
+}
+function forgotPassword() {
+  askDialog("Reset your password", "Enter your username or email. If the account has an email address, we will send a reset link.",
+    [["identifier", "Username or email", "text"]], "Send link", async v => { const d = await api("/forgot-password", {method:"POST", body:v}); toast(d.message); });
+}
+function resetFlow() {
+  const t = location.hash.slice(7);
+  askDialog("Choose a new password", "This link works once and expires after one hour.", [["new_password", "New password (8+ characters)", "password"]], "Set password", async v => {
+    await api("/reset-password", {method:"POST", body:{token:t, new_password:v.new_password}});
+    history.replaceState(null, "", location.pathname); toast("Password updated. You can sign in now."); });
+}
+function voidEntry(key, id) {
+  askDialog("Void this entry", "This reverses its effect on stock and removes it from the dashboard. The record stays in the list.",
+    [["reason", "Reason", "text"]], "Void entry", async v => { await api(`${SECTIONS[key].url}/${id}/void`, {method:"POST", body:{reason:v.reason}}); toast("Entry voided."); section(key); });
+}
+function changePassword() {
+  askDialog("Change password", "", [["current_password", "Current password", "password"], ["new_password", "New password (8+ characters)", "password"]],
+    "Change password", async v => { await api("/change-password", {method:"POST", body:v}); toast("Password changed."); });
+}
+async function options(src) {
+  if (src === "bases") return baseList.map(b => [b.id, b.name]);
+  if (src === "roles") return ROLES.map(r => [r, r]);
+  if (src === "assets") return (await api("/assets")).map(a => [a.id, `${a.name} · ${a.base_name} (${a.quantity} in stock)`]);
+  if (src === "assignees") return (await api("/assignees")).map(u => [u.id, u.username]);
+  return [];
+}
+async function openForm(key) {
+  const s = SECTIONS[key].create, dlg = $("#dlg"), form = $("#dlgForm");
+  let html = `<h3>${s.label}</h3>`;
+  for (const [name, label, type, min] of s.fields) {
+    if (type.startsWith("select")) {
+      const opts = await options(type.split(":")[1]).catch(() => []);
+      html += `<label for="f_${name}">${label}</label><select id="f_${name}" name="${name}"><option value="">Choose…</option>${opts.map(o => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join("")}</select>`;
+    } else html += `<label for="f_${name}">${label}</label><input id="f_${name}" name="${name}" type="${type}" ${min !== undefined ? `min="${min}"` : ""}>`;
+  }
+  html += `<div class="err" id="formErr" role="alert"></div><div class="actions"><button type="button" class="btn ghost" id="cancel">Cancel</button><button class="btn">${s.label}</button></div>`;
+  form.innerHTML = html; dlg.showModal(); $("#cancel").onclick = () => dlg.close();
+  form.onsubmit = async e => {
+    e.preventDefault(); const body = {};
+    for (const [name,, type] of s.fields) {
+      const v = $("#f_" + name).value;
+      if (v !== "") body[name] = type === "number" || (type.startsWith("select") && /_id$/.test(name)) ? Number(v) : v;
+    }
+    try { await api(SECTIONS[key].url, {method:"POST", body}); dlg.close(); toast(s.label + ": saved."); pageNo = 1; section(key); }
+    catch (err) { $("#formErr").textContent = err.message; }
+  };
+}
+
+/* ---- dashboard ---- */
+function chart(items) {
+  const max = Math.max(...items.map(i => i.value));
+  if (!max) return `<div class="empty">No movement in this period.</div>`;
+  const W = 560, H = 230, top = 26, bot = 40, bw = 56, gap = (W - items.length * bw) / (items.length + 1), ch = H - top - bot;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Movement by category"><line class="axis" x1="0" x2="${W}" y1="${H - bot}" y2="${H - bot}"/>` +
+    items.map((i, k) => { const h = i.value ? Math.max(i.value / max * ch, 3) : 0, x = gap + k * (bw + gap), y = H - bot - h;
+      return `<rect class="bar ${i.type}" x="${x}" y="${y}" width="${bw}" height="${h}" rx="4"/><text class="val" x="${x + bw / 2}" y="${y - 7}" text-anchor="middle">${n(i.value)}</text><text class="lab" x="${x + bw / 2}" y="${H - bot + 18}" text-anchor="middle">${i.label}</text>`; }).join("") + `</svg>`;
+}
+async function dashboard() {
+  const main = $("#main"), isAdmin = me.role === ADMIN;
+  const types = await api("/equipment-types").catch(() => []);
+  main.innerHTML = head("Dashboard", isAdmin ? "All bases, or filter to one." : "Showing your base.") + `
+  <div class="card filters">
+    ${isAdmin ? `<div><label for="d_base">Base</label><select id="d_base"><option value="">All bases</option>${baseList.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select></div>` : ""}
+    <div><label for="d_type">Equipment type</label><select id="d_type"><option value="">All types</option>${types.map(t => `<option>${esc(t)}</option>`).join("")}</select></div>
+    <div><label for="d_start">From</label><input id="d_start" type="date"></div>
+    <div><label for="d_end">To</label><input id="d_end" type="date"></div>
+    <button class="btn" id="d_go">Apply</button><button class="btn ghost" id="d_reset">Reset</button>
+  </div><div id="dash"><div class="card empty">Loading…</div></div>`;
+  $("#d_go").onclick = load;
+  $("#d_reset").onclick = () => { document.querySelectorAll(".filters select,.filters input").forEach(e => e.value = ""); load(); };
+  load();
+  async function load() {
+    const q = new URLSearchParams();
+    if (isAdmin && $("#d_base").value) q.set("base_id", $("#d_base").value);
+    if ($("#d_type").value) q.set("equipment_type", $("#d_type").value);
+    if ($("#d_start").value) q.set("start_date", $("#d_start").value);
+    if ($("#d_end").value) q.set("end_date", $("#d_end").value);
+    try {
+      const d = await api("/dashboard?" + q), max = Math.max(1, ...d.stock_by_type.map(t => t.quantity)), sign = d.net_movement > 0 ? "+" : "";
+      const row = (cls, label, v) => `<tr class="${cls}"><td>${label}</td><td>${n(v)}</td></tr>`;
+      $("#dash").innerHTML = `
+      <div class="kpis">
+        <div class="card kpi main"><span class="l">Closing balance</span><strong>${n(d.closing_balance)}</strong><span class="s">Units on hand at period end</span></div>
+        <div class="card kpi"><span class="l">Opening balance</span><strong>${n(d.opening_balance)}</strong><span class="s">Units at period start</span></div>
+        <div class="card kpi"><span class="l">Net movement</span><strong class="${d.net_movement >= 0 ? "pos" : "neg"}">${sign}${n(d.net_movement)}</strong><button class="link" id="netBtn">View breakdown</button></div>
+        <div class="card kpi"><span class="l">Used</span><strong>${n(d.assigned + d.expended)}</strong><span class="s">${n(d.assigned)} assigned · ${n(d.expended)} expended</span></div>
+      </div>
+      <div class="cols">
+        <div class="card"><h3>Movement this period</h3>${chart([
+          {label:"Purchases", value:d.purchases, type:"in"}, {label:"Transfers in", value:d.transfer_in, type:"in"}, {label:"Transfers out", value:d.transfer_out, type:"out"},
+          {label:"Assigned", value:d.assigned, type:"out"}, {label:"Expended", value:d.expended, type:"out"}])}</div>
+        <div class="card"><h3>Stock on hand by type</h3>${d.stock_by_type.length ? d.stock_by_type.map(t => `<div class="type"><div class="t"><span>${esc(t.equipment_type)}</span><b>${n(t.quantity)}</b></div><div class="track"><div class="fill" style="width:${t.quantity / max * 100}%"></div></div></div>`).join("") + `<div style="height:8px"></div>` : `<div class="empty">No assets yet.</div>`}</div>
+      </div>
+      <div class="card"><h3>Movement statement</h3><div class="scroll"><table class="ledger"><tbody>
+        ${row("", "Opening balance", d.opening_balance)}${row("in", "Purchases", d.purchases)}${row("in", "Transfers in", d.transfer_in)}${row("out", "Transfers out", d.transfer_out)}
+        ${row("out", "Assigned to personnel", d.assigned)}${row("out", "Expended", d.expended)}${row("total", "Closing balance", d.closing_balance)}
+      </tbody></table></div></div>`;
+      $("#netBtn").onclick = () => {
+        $("#dlgForm").onsubmit = null;
+        $("#dlgForm").innerHTML = `<h3>Net movement: ${sign}${n(d.net_movement)}</h3><table style="margin-top:12px"><tbody>
+          <tr><td>Purchases</td><td class="num pos">+${n(d.purchases)}</td></tr><tr><td>Transfers in</td><td class="num pos">+${n(d.transfer_in)}</td></tr>
+          <tr><td>Transfers out</td><td class="num neg">−${n(d.transfer_out)}</td></tr><tr><td>Assigned</td><td class="num neg">−${n(d.assigned)}</td></tr>
+          <tr><td>Expended</td><td class="num neg">−${n(d.expended)}</td></tr></tbody></table><div class="actions"><button class="btn" value="close">Close</button></div>`;
+        $("#dlg").showModal();
+      };
+    } catch (err) { $("#dash").innerHTML = `<div class="card empty">${esc(err.message)}</div>`; }
+  }
+}
+
+$("#forgot").onclick = forgotPassword;
+if (token && me) start().catch(logout);
+if (location.hash.startsWith("#reset=")) resetFlow();
+</script>
+</body>
+</html>
