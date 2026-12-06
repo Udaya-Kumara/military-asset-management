@@ -1,115 +1,125 @@
 # Military Asset Management
 
-Track equipment across bases: stock, purchases, transfers, assignments and expenditures,
-with role-based access, an audit log and a dashboard that shows opening and closing balances.
+A web application for tracking military equipment across bases: stock levels, purchases, transfers between bases, assignments to personnel and expenditures. It has role-based access, an audit log, and a dashboard that shows opening and closing balances for any date range.
 
-Flask + SQLAlchemy + JWT backend, with a single-page frontend served by Flask (no build step).
+**Live demo:** https://udayakumara.pythonanywhere.com
 
-## Run it
+![Sign-in page](docs/login.png)
 
-```bash
-cd backend
-python -m venv venv && venv\Scripts\activate      # macOS/Linux: source venv/bin/activate
-pip install -r requirements.txt
-python seed.py          # demo bases, users and stock (safe to re-run)
-python app.py           # open http://127.0.0.1:5000
+![Dashboard](docs/dashboard.png)
+
+![Purchases](docs/purchases.png)
+
+## Demo logins
+
+This is a demo with sample data only. Please do not enter real information.
+
+| Username | Password | Role | What it can do |
+|---|---|---|---|
+| `admin` | `Admin@1234` | Admin | Everything, across all bases |
+| `logistics_blr` | `Logistics@1234` | Logistics Officer | Record purchases and transfers for its own base |
+| `commander_blr` | `Commander@1234` | Base Commander | Assign assets and record expenditures for its own base |
+
+Password reset by email does not work on the hosted demo, because the free hosting plan cannot send email.
+
+## Features
+
+- **Dashboard:** opening balance, closing balance and net movement for any base, equipment type and date range, with a movement chart and stock by type.
+- **Assets, purchases, transfers, assignments, expenditures:** every stock change updates the quantity on hand, and the checks run on the server (no negative quantities, no spending stock that is not there).
+- **Role-based access:** Admins see all bases. Base Commanders and Logistics Officers only see and change their own base. The rules are enforced in the API, not just hidden in the menu.
+- **Voiding mistakes:** an Admin can void a wrong entry with a reason. The stock is put back, the entry leaves the dashboard totals, and the record stays visible.
+- **Audit log:** every create, void and password change is recorded with who did it and when.
+- **Accounts:** change password, password reset by email link (single use, expires after one hour), and login lockout after 5 failed attempts.
+- **Usability:** search and filters on every table, pagination, light and dark mode, works on phone screens.
+
+## Tech stack
+
+- **Backend:** Python, Flask, SQLAlchemy, Flask-JWT-Extended, Flask-Migrate
+- **Database:** SQLite by default, MySQL supported through `DATABASE_URL`
+- **Frontend:** a single HTML page with plain JavaScript and CSS, no build step
+- **Deployment:** PythonAnywhere; Dockerfile, docker-compose and nginx config included for HTTPS setups
+
+## Run it locally
+
+You need Python 3.12 or newer. In PowerShell:
+
+```powershell
+git clone https://github.com/Udaya-Kumara/military-asset-management.git
+cd military-asset-management\backend
+py -m venv venv
+venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python seed.py
+python app.py
 ```
 
-Demo logins (local use only; change before deploying):
+Open http://127.0.0.1:5000 and sign in with one of the demo logins above.
+On macOS or Linux, use `python3 -m venv venv` and `source venv/bin/activate` instead.
 
-| User | Password | Role |
-|---|---|---|
-| admin | Admin@1234 | Admin (all bases) |
-| commander_blr | Commander@1234 | Base Commander, Bangalore |
-| logistics_blr | Logistics@1234 | Logistics Officer, Bangalore |
-| commander_mys | Commander@1234 | Base Commander, Mysore |
+Run the tests with `python -m pytest` from the `backend` folder.
 
 ## Configuration
 
-Copy `.env.example` to `.env`. `JWT_SECRET_KEY` should be a long random string.
-By default the app uses a local SQLite file; set `DATABASE_URL` to use MySQL
-(`mysql+pymysql://user:password@localhost/military_asset_management`).
-Do not hardcode credentials in `config.py`.
+Copy `backend/.env.example` to `backend/.env` and edit it. Nothing secret is stored in the code.
+
+| Setting | Purpose |
+|---|---|
+| `JWT_SECRET_KEY` | Long random string used to sign login tokens. Set it in production. |
+| `DATABASE_URL` | Optional. Example: `mysql+pymysql://user:password@localhost/military_asset_management` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `APP_URL` | Optional. Used to send password reset emails. Without `SMTP_HOST`, the email is printed in the server console. |
+| `BEHIND_PROXY`, `FORCE_HTTPS` | Set to `1` when running behind nginx with HTTPS. |
+| `USE_MIGRATIONS` | Set to `1` to manage the database schema with Flask-Migrate. |
 
 ## Who can do what
 
 | Action | Admin | Base Commander | Logistics Officer |
 |---|:-:|:-:|:-:|
 | View data | all bases | own base | own base |
-| Create bases, assets, users; read audit log | yes | | |
-| Void a wrong entry (reverses its stock effect) | yes | | |
+| Create bases, assets and users; read the audit log | yes | | |
 | Record purchases and transfers | yes | | own base |
 | Assign assets, record expenditures | yes | own base | |
+| Void an entry | yes | | |
 
-## API (all under `/api`, JWT bearer token except `/login`)
+## API
 
-`POST /login` · `GET /me` · `GET|POST /bases` · `GET|POST /assets` · `GET /equipment-types` ·
-`GET|POST /purchases` · `GET|POST /transfers` · `GET|POST /assignments` · `GET|POST /expenditures` ·
-`GET /dashboard?base_id=&equipment_type=&start_date=&end_date=` ·
-`POST /{purchases|transfers|assignments|expenditures}/<id>/void` · `POST /change-password` ·
-`POST /forgot-password` · `POST /reset-password` ·
-`GET|POST /users` · `GET /assignees` · `GET /logs`
+All endpoints are under `/api` and need a JWT bearer token, except login and password reset.
 
-Dashboard: closing = current stock rewound past anything after the end date;
-opening = closing − (purchases + transfers in − transfers out − assigned − expended) in the window.
+| Area | Endpoints |
+|---|---|
+| Sign-in | `POST /login`, `GET /me`, `POST /change-password`, `POST /forgot-password`, `POST /reset-password` |
+| Stock | `GET/POST /bases`, `GET/POST /assets`, `GET /equipment-types` |
+| Movements | `GET/POST /purchases`, `/transfers`, `/assignments`, `/expenditures` |
+| Corrections | `POST /{purchases,transfers,assignments,expenditures}/<id>/void` |
+| Reports | `GET /dashboard?base_id=&equipment_type=&start_date=&end_date=` |
+| Admin | `GET/POST /users`, `GET /assignees`, `GET /logs` |
 
-## Corrections, accounts and safety
+List endpoints accept `?page=` and `?per_page=` and return `X-Total-Count`, `X-Page` and `X-Per-Page` headers.
 
-- **Voiding:** Admins can void a purchase, transfer, assignment or expenditure with a reason. Stock is put back
-  and the entry drops out of dashboard totals, but the record stays visible and logged. A void is refused if the
-  stock has since been used or moved on.
-- **Login protection:** 5 failed sign-ins for a username from one address lock it for 15 minutes (kept in memory,
-  so it resets when the server restarts).
-- **Change password** is in the sidebar for every user.
-- **Existing databases** gain the new `voided` / `void_reason` columns automatically on startup.
+## How the dashboard balances work
 
-## Docker
+Closing balance is today's stock rewound past anything dated after the end date. Opening balance is the closing balance minus the net movement inside the date range:
 
-```bash
-docker build -t asset-mgmt backend
-docker run -p 8000:8000 -e JWT_SECRET_KEY=<long-random-string> asset-mgmt
+`net movement = purchases + transfers in − transfers out − assigned − expended`
+
+Voided entries are left out of every figure.
+
+## Deployment notes
+
+- **PythonAnywhere:** clone the repo, create a virtualenv, run `python seed.py`, and point a manual-configuration web app at `backend/app.py`'s `create_app()`.
+- **HTTPS with Docker:** see `docker-compose.yml` and `deploy/nginx.conf`.
+- **Database changes:** see the `USE_MIGRATIONS` setting above and use `flask --app app db migrate` and `flask --app app db upgrade`.
+
+## Project structure
+
 ```
-
-## Pagination
-
-Tables show 25 rows per page with Previous / Next. The API supports `?page=2&per_page=50` (max 100) and returns
-`X-Total-Count`, `X-Page` and `X-Per-Page` headers. Without those parameters the endpoints behave as before.
-
-## Password reset by email
-
-Users with an email address (set when an Admin creates the user; the demo users get `username@example.com`)
-can click **Forgot password?** on the sign-in page. A single-use link, valid for one hour, is emailed.
-Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` and `APP_URL` in `.env` to send real mail.
-**Without `SMTP_HOST` the email is printed in the server console**, so you can try it locally.
-Keep `JWT_SECRET_KEY` fixed: reset links stop working if it changes.
-
-## Database migrations (Flask-Migrate)
-
-By default tables are created automatically and small additions are applied on startup. For managed migrations:
-
-```bash
-# new database
-set USE_MIGRATIONS=1            # PowerShell: $env:USE_MIGRATIONS="1"   (macOS/Linux: export USE_MIGRATIONS=1)
-flask --app app db init
-flask --app app db migrate -m "initial schema"
-flask --app app db upgrade
-python seed.py
-
-# database that already has tables: after `db init` and `db migrate`, run `flask --app app db stamp head`
-```
-
-After that, every model change is `flask --app app db migrate -m "what changed"` then `flask --app app db upgrade`.
-
-## HTTPS
-
-The app sends security headers (CSP, HSTS over HTTPS, no framing) and supports `BEHIND_PROXY=1` (trust nginx's
-forwarded headers) and `FORCE_HTTPS=1` (redirect plain HTTP). `deploy/nginx.conf` and `docker-compose.yml` run the
-app behind nginx with TLS. On a server with a domain: get a certificate with
-`certbot certonly --webroot -w /var/www/certbot -d assets.example.com`, edit the domain in `deploy/nginx.conf`,
-fill in `.env`, then `docker compose up -d --build`.
-
-## Tests
-
-```bash
-cd backend && python -m pytest        # 15 tests
+backend/
+  app.py            application factory, error handling, security headers
+  config.py         settings read from environment variables
+  models/           database tables
+  routes/           API endpoints, one file per area
+  utils/            validation, role checks, audit log, email
+  static/index.html the web interface
+  tests/            API tests
+  seed.py           demo data
+deploy/             nginx config for HTTPS
 ```
